@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "allot"
+version = "0.1.0"
+description = "A private, local-first household budget app"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168,<1",
+    "uvicorn>=0.58,<1",
+]
+
+[project.optional-dependencies]
+dev = [
+    # Real exporters, so the telemetry test fails if exporting is ever switched on.
+    "fastapi[opentelemetry]",
+    "httpx2>=2.18,<3",
+    "pytest>=9,<10",
+    "ruff>=0.17,<0.18",
+    # Needed to install this package without downloading an unpinned build tool.
+    "setuptools>=77",
+    # Generates requirements.lock (make lock).
+    "uv",
+]
+
+[tool.setuptools]
+packages = ["allot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

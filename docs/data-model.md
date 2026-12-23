@@ -6,13 +6,17 @@ Every rule below is enforced by the database itself.
 | Spreadsheet                             | Table                                                |
 | --------------------------------------- | ---------------------------------------------------- |
 | One sheet per month                     | `budget_months`                                      |
-| Fixed Expenses, Discretionary Expenses  | `expenses`, with `category` `fixed` or `discretionary` |
+| Fixed Expenses, Discretionary Expenses  | `expenses`, grouped by `categories`                  |
 | Fixed Income                            | `income_sources`                                     |
 | Extra Income                            | `extra_income`                                       |
 | "Expected" sheet                        | Worked out from the amounts and schedules in `income_sources` and `expenses` |
 
 Two more tables describe the household: `members`, and `accounts` (checking,
 savings and prepaid debit cards). An account with no member is shared.
+
+Each expense belongs to one category, a named group such as Groceries, Utilities or
+Gas. The category, not the expense, is marked `fixed` or `discretionary`. That lets
+the monthly view compare each group as well as the two totals.
 
 ## Rules
 
@@ -32,8 +36,8 @@ savings and prepaid debit cards). An account with no member is shared.
 
 - **Changing an amount:** set `end_date` on the old row and add a new one. Editing
   the amount in place would also change what past months expected.
-- **Deleting:** a row that others point at can't be deleted. Archive members and
-  accounts instead.
+- **Deleting:** a row that others point at can't be deleted. Archive members,
+  accounts and categories instead.
 - **Extra income** has both a date and a budget month, so money received on
   January 31 can count toward February.
 

@@ -39,12 +39,20 @@ CREATE TABLE income_sources (
     CHECK (end_date IS NULL OR end_date >= start_date)
 ) STRICT;
 
+-- Named groups such as Groceries or Utilities, so a month can be compared per group.
+CREATE TABLE categories (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL COLLATE NOCASE UNIQUE CHECK (trim(name) <> ''),
+    kind TEXT NOT NULL CHECK (kind IN ('fixed', 'discretionary')),
+    is_archived INTEGER NOT NULL DEFAULT 0 CHECK (is_archived IN (0, 1))
+) STRICT;
+
 -- Bills and planned spending. The amount is what we expect each time it comes due.
 -- For a price change, end this row and add a new one.
 CREATE TABLE expenses (
     id INTEGER PRIMARY KEY,
     name TEXT NOT NULL CHECK (trim(name) <> ''),
-    category TEXT NOT NULL CHECK (category IN ('fixed', 'discretionary')),
+    category_id INTEGER NOT NULL REFERENCES categories (id),
     -- The account or card it is usually paid from, if known.
     account_id INTEGER REFERENCES accounts (id),
     amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),

@@ -16,9 +16,10 @@ VALID: dict[str, dict[str, Any]] = {
         "interval_unit": "week",
         "start_date": "2027-01-08",
     },
+    "categories": {"name": "Groceries", "kind": "discretionary"},
     "expenses": {
         "name": "Rent",
-        "category": "fixed",
+        "category_id": 1,
         "account_id": 1,
         "amount_cents": 150_000,
         "interval_count": 1,
@@ -48,6 +49,7 @@ def insert(conn: sqlite3.Connection, table: str, **changes: Any) -> int:
 def household(conn: sqlite3.Connection) -> sqlite3.Connection:
     insert(conn, "members", name="Alex Example")
     insert(conn, "accounts", name="Joint checking", kind="checking", member_id=None)
+    insert(conn, "categories", name="Housing", kind="fixed")
     insert(conn, "budget_months", month="2027-01")
     return conn
 
@@ -105,7 +107,10 @@ def test_budget_month_must_be_a_real_month(conn: sqlite3.Connection, month: str 
         ("income_sources", {"interval_count": 0}),
         ("income_sources", {"end_date": "2027-01-07"}),  # Before it starts.
         ("income_sources", {"member_id": None}),
-        ("expenses", {"category": "other"}),
+        ("categories", {"name": "HOUSING"}),
+        ("categories", {"kind": "other"}),
+        ("categories", {"kind": None}),
+        ("expenses", {"category_id": None}),
         ("expenses", {"interval_unit": "year"}),
         ("expenses", {"interval_count": -1}),
         ("expenses", {"end_date": "2026-12-31"}),
@@ -127,6 +132,7 @@ def test_invalid_rows_are_rejected(
         ("accounts", "member_id"),
         ("income_sources", "member_id"),
         ("income_sources", "account_id"),
+        ("expenses", "category_id"),
         ("expenses", "account_id"),
         ("extra_income", "budget_month_id"),
         ("extra_income", "member_id"),
@@ -140,8 +146,9 @@ def test_links_must_point_at_existing_rows(
         insert(household, table, **{column: 999})
 
 
-@pytest.mark.parametrize("parent", ["members", "accounts", "budget_months"])
+@pytest.mark.parametrize("parent", ["members", "accounts", "categories", "budget_months"])
 def test_rows_in_use_cannot_be_deleted(household: sqlite3.Connection, parent: str) -> None:
+    insert(household, "expenses")
     insert(household, "extra_income")
 
     with pytest.raises(sqlite3.IntegrityError):

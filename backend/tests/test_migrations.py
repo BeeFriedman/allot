@@ -41,6 +41,7 @@ def test_real_migrations_build_the_schema(empty: sqlite3.Connection) -> None:
         "members",
         "accounts",
         "income_sources",
+        "categories",
         "expenses",
         "budget_months",
         "extra_income",

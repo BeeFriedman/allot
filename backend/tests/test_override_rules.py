@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 EXPENSE = {
     "name": "Groceries",
     "category_id": 1,
+    "account_id": None,
     "amount_cents": 20_000,
     "interval_count": 1,
     "interval_unit": "week",
@@ -17,10 +18,12 @@ EXPENSE = {
 INCOME = {
     "name": "Day job",
     "member_id": 1,
+    "account_id": None,
     "amount_cents": 185_000,
     "interval_count": 2,
     "interval_unit": "week",
     "start_date": "2027-01-08",
+    "end_date": None,
 }
 
 
@@ -47,7 +50,7 @@ def test_expense_override_is_allowed_through_the_last_month(budget: TestClient) 
 
 
 def test_expense_override_after_the_expense_ended_is_rejected(budget: TestClient) -> None:
-    override = {"expense_id": 1, "budget_month_id": 4, "amount_cents": 90_000}
+    override = {"expense_id": 1, "budget_month_id": 4, "amount_cents": 90_000, "note": ""}
 
     response = budget.post("/api/expense-overrides", json=override)
 
@@ -64,7 +67,7 @@ def test_expense_override_before_the_expense_starts_is_rejected(budget: TestClie
 
 
 def test_expense_override_cannot_be_moved_outside_the_dates(budget: TestClient) -> None:
-    override = {"expense_id": 1, "budget_month_id": 3, "amount_cents": 90_000}
+    override = {"expense_id": 1, "budget_month_id": 3, "amount_cents": 90_000, "note": ""}
     post(budget, "expense-overrides", **override)
 
     response = budget.put("/api/expense-overrides/1", json=override | {"budget_month_id": 4})
@@ -75,7 +78,7 @@ def test_expense_override_cannot_be_moved_outside_the_dates(budget: TestClient) 
 
 @pytest.mark.parametrize("pay_date", ["2027-01-15", "2027-01-23", "2026-12-25"])
 def test_income_override_must_be_on_a_payday(budget: TestClient, pay_date: str) -> None:
-    override = {"income_source_id": 1, "pay_date": pay_date, "amount_cents": 150_000}
+    override = {"income_source_id": 1, "pay_date": pay_date, "amount_cents": 150_000, "note": ""}
 
     response = budget.post("/api/income-overrides", json=override)
 
@@ -84,7 +87,12 @@ def test_income_override_must_be_on_a_payday(budget: TestClient, pay_date: str) 
 
 
 def test_income_override_cannot_be_moved_off_a_payday(budget: TestClient) -> None:
-    override = {"income_source_id": 1, "pay_date": "2027-01-22", "amount_cents": 150_000}
+    override = {
+        "income_source_id": 1,
+        "pay_date": "2027-01-22",
+        "amount_cents": 150_000,
+        "note": "",
+    }
     post(budget, "income-overrides", **override)
 
     response = budget.put("/api/income-overrides/1", json=override | {"pay_date": "2027-01-23"})
@@ -146,5 +154,7 @@ def test_changes_that_keep_overrides_valid_are_allowed(budget: TestClient) -> No
 def test_renaming_a_month_cannot_strand_an_override(budget: TestClient) -> None:
     post(budget, "expense-overrides", expense_id=1, budget_month_id=3, amount_cents=90_000)
 
-    assert budget.put("/api/budget-months/3", json={"month": "2027-05"}).status_code == 409
+    assert (
+        budget.put("/api/budget-months/3", json={"month": "2027-05", "note": ""}).status_code == 409
+    )
     assert budget.put("/api/budget-months/3", json={"month": "2027-03", "note": "x"}).is_success

@@ -1,6 +1,7 @@
 """What the API accepts and returns.
 
-``SomethingIn`` is the body of a POST or PUT. ``Something`` is the same plus its id.
+``SomethingIn`` is the body of a POST. A PUT takes the same fields but requires all of
+them: see ``require_all_fields``. ``Something`` is what comes back, with its id.
 """
 
 import re
@@ -13,6 +14,7 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    create_model,
     model_validator,
 )
 
@@ -41,6 +43,20 @@ CentsOrZero = Annotated[int, Field(strict=True, ge=0, le=MAX_CENTS)]
 class Body(BaseModel):
     # Reject unknown fields, so a misspelled one is an error and not silently ignored.
     model_config = ConfigDict(extra="forbid")
+
+
+def require_all_fields(model: type[Body]) -> type[Body]:
+    """Copy a model without its defaults, so leaving a field out is an error.
+
+    A PUT replaces the whole row. Without this, a client that forgot ``end_date`` would
+    silently clear it. Sending null still clears it.
+    """
+    required = {
+        name: (info.rebuild_annotation(), ...)
+        for name, info in model.model_fields.items()
+        if not info.is_required()
+    }
+    return create_model(f"{model.__name__}Replace", __base__=model, **required)
 
 
 class Schedule(Body):

@@ -128,6 +128,42 @@ def test_create_read_replace_delete(household: TestClient, path: str) -> None:
     assert household.get(url).status_code == 404
 
 
+@pytest.mark.parametrize(("path", "field"), [(p, f) for p in BODIES for f in BODIES[p][0]])
+def test_put_needs_every_field(household: TestClient, path: str, field: str) -> None:
+    created = create(household, path)
+    url = f"/api/{path}/{created['id']}"
+    incomplete = {key: value for key, value in body(path).items() if key != field}
+
+    response = household.put(url, json=incomplete)
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", field]
+    assert household.get(url).json() == created
+
+
+def test_only_an_explicit_null_clears_a_field(household: TestClient) -> None:
+    source = create(household, "income-sources", end_date="2027-06-30")
+
+    response = household.put(
+        f"/api/income-sources/{source['id']}", json=body("income-sources", end_date=None)
+    )
+
+    assert response.json()["end_date"] is None
+
+
+def test_post_can_leave_out_optional_fields(client: TestClient) -> None:
+    response = client.post("/api/accounts", json={"name": "Savings", "kind": "savings"})
+
+    assert response.status_code == 201
+    assert response.json() == {
+        "id": 1,
+        "name": "Savings",
+        "kind": "savings",
+        "member_id": None,
+        "is_archived": False,
+    }
+
+
 @pytest.mark.parametrize("path", BODIES)
 def test_missing_row_is_404(household: TestClient, path: str) -> None:
     url = f"/api/{path}/999"

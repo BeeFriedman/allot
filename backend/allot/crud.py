@@ -8,7 +8,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Path, Request
 
 from allot.db import connect, transaction
-from allot.models import MAX_ID, Body
+from allot.models import MAX_ID, Body, require_all_fields
 
 
 def get_connection(request: Request) -> Iterator[sqlite3.Connection]:
@@ -40,6 +40,7 @@ def build_router(resource: Resource) -> APIRouter:
     # Table and column names below come from our own code, never from a request.
     router = APIRouter(prefix=f"/api/{resource.path}", tags=[resource.path])
     table = resource.table
+    replacement = require_all_fields(resource.body)
 
     def find(conn: sqlite3.Connection, row_id: int) -> dict[str, Any]:
         row = conn.execute(f"SELECT * FROM {table} WHERE id = ?", [row_id]).fetchone()
@@ -85,7 +86,7 @@ def build_router(resource: Resource) -> APIRouter:
         return find(conn, row_id)
 
     @router.put("/{row_id}", response_model=resource.result)
-    def replace(row_id: RowId, body: resource.body, conn: Connection) -> Any:
+    def replace(row_id: RowId, body: replacement, conn: Connection) -> Any:
         with transaction(conn):
             find(conn, row_id)
             values = validate(conn, row_id, body)

@@ -28,8 +28,9 @@ Each of these paths works the same way:
 | `PUT /api/members/1` | Replace one                 | 200     |
 | `DELETE /api/members/1` | Delete one               | 204     |
 
-`PUT` replaces the whole row, so send every field. An optional field that is left out
-goes back to its default: leaving out `end_date` removes it.
+`PUT` replaces the whole row and needs every field. Leaving one out is an error, so
+nothing is cleared by accident. Send `null` to clear an optional field such as `end_date`.
+`POST` accepts missing optional fields and uses their defaults.
 
 ## Values
 

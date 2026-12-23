@@ -1,0 +1,49 @@
+PYTHON ?= python3.12
+VENV := backend/.venv
+BIN := .venv/bin
+
+.PHONY: help install install-backend install-frontend \
+	test test-backend test-frontend \
+	lint lint-backend lint-frontend \
+	run run-backend run-frontend
+
+help:
+	@echo "make install  Install backend and frontend dependencies"
+	@echo "make test     Run all tests"
+	@echo "make lint     Run all linters and type checks"
+	@echo "make run      Start the app at http://127.0.0.1:5173"
+
+install: install-backend install-frontend
+
+install-backend:
+	$(PYTHON) -m venv $(VENV)
+	cd backend && $(BIN)/python -m pip install --disable-pip-version-check -e ".[dev]"
+
+install-frontend:
+	cd frontend && npm ci --no-audit --no-fund
+
+test: test-backend test-frontend
+
+test-backend:
+	cd backend && $(BIN)/python -m pytest
+
+test-frontend:
+	cd frontend && npm test
+
+lint: lint-backend lint-frontend
+
+lint-backend:
+	cd backend && $(BIN)/ruff check . && $(BIN)/ruff format --check .
+
+lint-frontend:
+	cd frontend && npm run lint
+
+# Runs both servers side by side; Ctrl-C stops both.
+run:
+	@$(MAKE) -j2 run-backend run-frontend
+
+run-backend:
+	cd backend && $(BIN)/python -m uvicorn allot.main:app --reload --reload-dir allot --host 127.0.0.1 --port 8000
+
+run-frontend:
+	cd frontend && npm run dev

@@ -1,19 +1,21 @@
 PYTHON ?= python3.12
 VENV := backend/.venv
 BIN := .venv/bin
+RELOAD := --reload --reload-dir allot
 
 .PHONY: help install install-backend install-frontend lock \
 	test test-backend test-frontend \
 	lint lint-backend lint-frontend \
-	run run-backend run-frontend migrate
+	run run-real run-backend run-frontend migrate
 
 help:
 	@echo "make install  Install backend and frontend dependencies"
 	@echo "make lock     Update the backend lock file after changing dependencies"
 	@echo "make test     Run all tests"
 	@echo "make lint     Run all linters and type checks"
-	@echo "make migrate  Create the database, or update it to the latest schema"
-	@echo "make run      Start the app at http://127.0.0.1:5173"
+	@echo "make migrate  Create the database, or back it up and update its schema"
+	@echo "make run      Start the app at http://127.0.0.1:5173 with a development database"
+	@echo "make run-real Start the app with your real budget, data/allot.db"
 
 install: install-backend install-frontend
 
@@ -56,8 +58,12 @@ migrate:
 run:
 	@$(MAKE) -j2 run-backend run-frontend
 
+# No auto-reload, so code that is still being edited never touches the real budget.
+run-real:
+	@$(MAKE) -j2 run-backend run-frontend ALLOT_DB=data/allot.db RELOAD=
+
 run-backend:
-	cd backend && $(BIN)/python -m uvicorn allot.main:app --reload --reload-dir allot --host 127.0.0.1 --port 8000
+	cd backend && ALLOT_DB="$${ALLOT_DB:-data/dev.db}" $(BIN)/python -m uvicorn allot.main:app $(RELOAD) --host 127.0.0.1 --port 8000
 
 run-frontend:
 	cd frontend && npm run dev

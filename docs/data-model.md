@@ -88,7 +88,8 @@ an answer before part 4.
 Add the next numbered file, such as `0003_add_actuals.sql`, and run `make migrate`.
 Don't edit a migration once it is merged, because existing databases won't run it
 again. Leave out `BEGIN` and `COMMIT`: all pending migrations run in one transaction,
-and a failure leaves the database unchanged.
+and a failure leaves the database unchanged. An existing database is copied to `backups/`
+beside it first.
 
 Actual amounts per month and paycheck allocations are not here yet. They arrive as
 their own migrations with the features that use them. Account and card balances are

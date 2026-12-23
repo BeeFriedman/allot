@@ -9,10 +9,11 @@ import os
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
 
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
-DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "allot.db"
+PROJECT_DIR = Path(__file__).resolve().parents[2]
 
 
 class MigrationError(Exception):
@@ -20,9 +21,11 @@ class MigrationError(Exception):
 
 
 def database_path() -> Path:
-    """Where the budget lives: ``$ALLOT_DB``, or ``data/allot.db`` in the repo."""
-    configured = os.environ.get("ALLOT_DB")
-    return Path(configured).expanduser() if configured else DEFAULT_DB_PATH
+    """Where the budget lives: ``$ALLOT_DB``, or ``data/allot.db``.
+
+    A relative path starts at the project folder, whichever folder the app runs from.
+    """
+    return PROJECT_DIR / Path(os.environ.get("ALLOT_DB") or "data/allot.db").expanduser()
 
 
 def connect(path: Path) -> sqlite3.Connection:
@@ -66,10 +69,31 @@ def load_migrations(directory: Path = MIGRATIONS_DIR) -> list[Path]:
     return files
 
 
+def back_up(conn: sqlite3.Connection) -> Path:
+    """Copy the database into a ``backups`` folder beside it and return the copy's path."""
+    source = Path(conn.execute("PRAGMA database_list").fetchone()["file"])
+    folder = source.parent / "backups"
+    folder.mkdir(mode=0o700, exist_ok=True)
+    name = f"{source.stem}-v{schema_version(conn)}-{datetime.now():%Y%m%d-%H%M%S-%f}"
+    # Only a complete copy gets the final name.
+    partial = folder / f"{name}.partial.db"
+    # Read through a second connection: SQLite won't copy from one that is in a write
+    # transaction, and Python would wait forever for it to finish.
+    reader = sqlite3.connect(source)
+    copy = sqlite3.connect(partial)
+    try:
+        reader.backup(copy)
+    finally:
+        copy.close()
+        reader.close()
+    return partial.rename(folder / f"{name}.db")
+
+
 def migrate(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> int:
     """Apply pending migrations and return the resulting schema version.
 
-    They all run in one transaction, so a failure leaves the database as it was.
+    They all run in one transaction, so a failure leaves the database as it was. A
+    database that already holds something is backed up first.
     """
     migrations = load_migrations(directory)
     # SQLite can only rebuild a referenced table with enforcement off, and the setting
@@ -83,7 +107,10 @@ def migrate(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> int:
                     f"The database is at version {current}, but this copy of Allot only "
                     f"knows version {len(migrations)}. Update Allot to open it."
                 )
-            for file in migrations[current:]:
+            pending = migrations[current:]
+            if pending and conn.execute("SELECT 1 FROM sqlite_schema").fetchone():
+                back_up(conn)
+            for file in pending:
                 conn.executescript(file.read_text(encoding="utf-8"))
                 if not conn.in_transaction:
                     raise MigrationError(f"{file.name} must not contain COMMIT or ROLLBACK")

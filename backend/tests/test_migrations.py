@@ -145,6 +145,56 @@ def test_default_path_is_the_ignored_data_folder(monkeypatch: pytest.MonkeyPatch
     assert db.database_path() == repo_root / "data" / "allot.db"
 
 
+def test_relative_path_starts_at_the_project_folder(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ALLOT_DB", "data/dev.db")
+
+    assert db.database_path() == Path(__file__).resolve().parents[2] / "data" / "dev.db"
+
+
+def backups(tmp_path: Path) -> list[Path]:
+    return sorted((tmp_path / "backups").glob("*"))
+
+
+def test_database_is_backed_up_before_it_changes(
+    empty: sqlite3.Connection, migrations: Path, tmp_path: Path
+) -> None:
+    db.migrate(empty, migrations)
+    empty.execute("INSERT INTO parent (id) VALUES (7)")
+    (migrations / "0002_drop.sql").write_text("DROP TABLE child; DROP TABLE parent;")
+
+    db.migrate(empty, migrations)
+
+    [backup] = backups(tmp_path)
+    assert backup.name.startswith("empty-v1-") and backup.suffix == ".db"
+    copy = db.connect(backup)
+    assert db.schema_version(copy) == 1
+    assert copy.execute("SELECT id FROM parent").fetchone()["id"] == 7
+    copy.close()
+
+
+def test_no_backup_when_there_is_nothing_to_save_or_change(
+    empty: sqlite3.Connection, migrations: Path, tmp_path: Path
+) -> None:
+    db.migrate(empty, migrations)  # Brand new.
+    db.migrate(empty, migrations)  # Already up to date.
+
+    assert backups(tmp_path) == []
+
+
+def test_nothing_is_migrated_if_the_backup_fails(
+    empty: sqlite3.Connection, migrations: Path, tmp_path: Path
+) -> None:
+    db.migrate(empty, migrations)
+    (migrations / "0002_drop.sql").write_text("DROP TABLE child;")
+    (tmp_path / "backups").write_text("a file where the folder should go")
+
+    with pytest.raises(FileExistsError):
+        db.migrate(empty, migrations)
+
+    assert db.schema_version(empty) == 1
+    assert "child" in tables(empty)
+
+
 def test_transaction_rolls_back_on_error(conn: sqlite3.Connection) -> None:
     with pytest.raises(sqlite3.IntegrityError), db.transaction(conn):
         conn.execute("INSERT INTO members (name) VALUES ('Alex Example')")

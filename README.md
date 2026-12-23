@@ -37,16 +37,24 @@ Open <http://127.0.0.1:5173>. Press Ctrl-C to stop.
 | `make lock`    | Update the backend lock after a dependency change |
 | `make test`    | Run all tests                               |
 | `make lint`    | Run linters, format check and type check    |
-| `make migrate` | Create the database, or update its schema   |
-| `make run`     | Start the API (port 8000) and UI (port 5173) |
+| `make migrate` | Create `data/allot.db`, or back it up and update its schema |
+| `make run`     | Start the API (port 8000) and UI (port 5173) with a development database |
+| `make run-real` | The same, with your real budget             |
 
 Dependencies are locked with hashes in `backend/requirements.lock` and
 `frontend/package-lock.json`, so every install gets the same versions. To move the
 backend to newer releases, run `make lock UPGRADE=--upgrade`, then `make install`.
 
-The database is `data/allot.db`. The app creates it, or updates its schema, each time
-it starts. Set `ALLOT_DB` to an absolute path to keep it
-somewhere else.
+### Your data
+
+`make run` uses `data/dev.db`, a development database that is safe to experiment with.
+`make run-real` uses your real budget, `data/allot.db`, and doesn't reload when the code
+changes. Set `ALLOT_DB` to use another file with `make run` or `make migrate`. A relative
+path starts at the project folder.
+
+The app creates the database if needed and updates its schema when it starts. Before
+updating, it saves a copy in `backups/` next to the database. To go back to one, stop the
+app and copy it over `data/allot.db`. Old backups are never deleted.
 
 If Python 3.12 has another name on your system, use
 `make install PYTHON=/path/to/python`.

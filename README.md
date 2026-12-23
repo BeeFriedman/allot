@@ -21,7 +21,7 @@ Installing dependencies does need the internet (PyPI and npm). Running does not.
 
 ## Getting started
 
-You need Python 3.12, Node.js 22 (22.13+) or 24, and `make`.
+You need Python 3.12, Node.js 22 (22.13+), 24 or 26+, and `make`.
 
 ```sh
 git clone https://github.com/BeeFriedman/allot.git
@@ -35,9 +35,14 @@ Open <http://127.0.0.1:5173>. Press Ctrl-C to stop.
 | Command        | What it does                                |
 | -------------- | ------------------------------------------- |
 | `make install` | Install backend and frontend dependencies   |
+| `make lock`    | Update the backend lock after a dependency change |
 | `make test`    | Run all tests                               |
 | `make lint`    | Run linters, format check and type check    |
 | `make run`     | Start the API (port 8000) and UI (port 5173) |
+
+Dependencies are locked with hashes in `backend/requirements.lock` and
+`frontend/package-lock.json`, so every install gets the same versions. To move the
+backend to newer releases, run `make lock UPGRADE=--upgrade`, then `make install`.
 
 If Python 3.12 has another name on your system, use
 `make install PYTHON=/path/to/python`.
@@ -52,8 +57,9 @@ frontend/   React + Vite + TypeScript UI
 ## Ground rules
 
 - Money is stored as integer cents, never floats.
-- Only made-up data goes in this repository. Database and spreadsheet files are
-  gitignored so a real budget isn't committed by accident.
+- Only made-up data goes in this repository. Database files are gitignored
+  everywhere, and spreadsheets are gitignored in the repo root and `data/`. Keep
+  real files in `data/`. Made-up test samples go in `backend/tests/fixtures/`.
 
 ## Roadmap
 

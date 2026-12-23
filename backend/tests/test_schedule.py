@@ -39,12 +39,20 @@ def test_quarterly(day: str, expected: bool) -> None:
     assert schedule(3, "month", "2027-11-15").occurs_on(date.fromisoformat(day)) is expected
 
 
-@pytest.mark.parametrize("day", ["2027-02-28", "2027-03-01"])
-def test_short_months_have_no_occurrence_until_a_rule_is_chosen(day: str) -> None:
-    monthly = schedule(1, "month", "2027-01-31")
-
-    assert not monthly.occurs_on(date.fromisoformat(day))
-    assert monthly.occurs_on(date(2027, 3, 31))
+@pytest.mark.parametrize(
+    ("day", "expected"),
+    [
+        ("2027-02-28", True),
+        ("2028-02-29", True),  # Leap year.
+        ("2028-02-28", False),
+        ("2027-03-01", False),
+        ("2027-03-28", False),
+        ("2027-03-31", True),  # Back to its original day.
+        ("2027-04-30", True),
+    ],
+)
+def test_short_months_use_their_last_day(day: str, expected: bool) -> None:
+    assert schedule(1, "month", "2027-01-31").occurs_on(date.fromisoformat(day)) is expected
 
 
 def test_end_date_is_the_last_day_included() -> None:

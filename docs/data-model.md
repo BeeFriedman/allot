@@ -63,25 +63,30 @@ enforces each one when saving, in `backend/allot/rules.py`.
 - Changing a schedule or its dates, or which month a budget month is, must be rejected
   if an existing override would no longer fit.
 
+## Dates that move
+
+- **Short months.** A monthly item that starts on the 29th, 30th or 31st lands on the
+  last day of a month without that day, then returns to its original day. Rent due on
+  the 31st is due on February 28 and then on March 31.
+- **Weekends and holidays.** The scheduled date and the date money really moves can be in
+  different months. A payday scheduled for Saturday the 1st may arrive on the Friday
+  before.
+  - The **monthly view** uses the scheduled date, so that paycheck counts in the month it
+    was scheduled for.
+  - The **planning engine**, when it is built, must use the moved date, because cash flow
+    depends on when the money arrives.
+  - Override `pay_date`s are scheduled dates.
+
 ## Open questions
 
-The schema stores when a schedule starts and how often it repeats. It does not say
-what happens in these cases, and nothing should assume an answer until one is chosen
-and written here.
+Nothing should assume an answer to these until one is chosen and written here. The
+planning engine needs them.
 
-- **Short months.** A monthly item that starts on the 29th, 30th or 31st has no
-  matching day in some months. Does it move to the last day of the month, move to the
-  1st of the next month, or get skipped? If it moves to the last day, does it return
-  to its original day the month after? Until this is decided, an income override can't
-  be added for a paycheck in a month that lacks its day.
-- **Weekends and holidays.** Does a payday or due date that lands on one move earlier,
-  move later, or stay put? Paychecks and bills may need different answers, and
-  employers and billers differ, so this may have to be a setting on each row. Holidays
-  would also need a local list, since the app makes no network calls.
-
-Moving a date can move it into another month. That affects the monthly view (part 4)
-as well as the planning engine, so the parts that change a month's expected total need
-an answer before part 4.
+- Does a payday or due date on a weekend or holiday move earlier, move later, or stay
+  put? Paychecks and bills may differ, and so may employers and billers, so this may have
+  to be a setting on each row.
+- Where does the list of holidays come from? It has to be local, since the app makes no
+  network calls.
 
 ## Changing the schema
 

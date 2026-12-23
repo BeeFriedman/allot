@@ -5,6 +5,7 @@ them: see ``require_all_fields``. ``Something`` is what comes back, with its id.
 """
 
 import re
+from calendar import monthrange
 from datetime import date
 from typing import Annotated, Any, Literal, Self
 
@@ -82,15 +83,17 @@ class Schedule(Body):
     def occurs_on(self, day: date) -> bool:
         """Whether the schedule lands exactly on this day.
 
-        Monthly schedules only match the same day number as ``start_date``. What happens
-        in months without that day is an open question in docs/data-model.md.
+        In a month too short for the day number of ``start_date``, a monthly schedule
+        lands on the last day. It never moves for weekends or holidays.
         """
         if day < self.start_date or (self.end_date is not None and day > self.end_date):
             return False
         if self.interval_unit == "week":
             return (day - self.start_date).days % (7 * self.interval_count) == 0
         months = (day.year - self.start_date.year) * 12 + day.month - self.start_date.month
-        return day.day == self.start_date.day and months % self.interval_count == 0
+        last_day = monthrange(day.year, day.month)[1]
+        due_day = min(self.start_date.day, last_day)
+        return day.day == due_day and months % self.interval_count == 0
 
 
 class MemberIn(Body):

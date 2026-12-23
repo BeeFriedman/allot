@@ -5,13 +5,14 @@ BIN := .venv/bin
 .PHONY: help install install-backend install-frontend lock \
 	test test-backend test-frontend \
 	lint lint-backend lint-frontend \
-	run run-backend run-frontend
+	run run-backend run-frontend migrate
 
 help:
 	@echo "make install  Install backend and frontend dependencies"
 	@echo "make lock     Update the backend lock file after changing dependencies"
 	@echo "make test     Run all tests"
 	@echo "make lint     Run all linters and type checks"
+	@echo "make migrate  Create the database, or update it to the latest schema"
 	@echo "make run      Start the app at http://127.0.0.1:5173"
 
 install: install-backend install-frontend
@@ -47,6 +48,9 @@ lint-backend:
 
 lint-frontend:
 	cd frontend && npm run lint
+
+migrate:
+	cd backend && $(BIN)/python -m allot.db
 
 # Runs both servers side by side; Ctrl-C stops both.
 run:

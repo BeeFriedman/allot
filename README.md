@@ -3,16 +3,16 @@
 A private, local-first household budget app. Plan each month, track what you
 actually spent, and give every dollar of every paycheck a job.
 
-> **Status:** early development. Right now this is only a project scaffold: the
-> app starts and shows whether it can reach its own API. Budgeting features
-> arrive in the pull requests listed under [Roadmap](#roadmap).
+> **Status:** early development. The database schema exists, but the app
+> doesn't use it yet: it starts and shows whether it can reach its own API.
+> Budgeting features arrive in the pull requests listed under [Roadmap](#roadmap).
 
 ## Why local?
 
 A budget says a lot about a family: what you earn, what you owe and where you
 shop. Allot keeps that on your own computer.
 
-- **No cloud and no accounts.** Data will live in one SQLite file on your machine.
+- **No cloud and no accounts.** Data lives in one SQLite file on your machine.
 - **No network calls at runtime.** No external APIs, telemetry, CDNs or web fonts.
 - **Loopback only.** Both servers listen on `127.0.0.1`, so other devices on your
   network can't open the app.
@@ -38,11 +38,15 @@ Open <http://127.0.0.1:5173>. Press Ctrl-C to stop.
 | `make lock`    | Update the backend lock after a dependency change |
 | `make test`    | Run all tests                               |
 | `make lint`    | Run linters, format check and type check    |
+| `make migrate` | Create the database, or update its schema   |
 | `make run`     | Start the API (port 8000) and UI (port 5173) |
 
 Dependencies are locked with hashes in `backend/requirements.lock` and
 `frontend/package-lock.json`, so every install gets the same versions. To move the
 backend to newer releases, run `make lock UPGRADE=--upgrade`, then `make install`.
+
+The database is `data/allot.db`. Set `ALLOT_DB` to an absolute path to keep it
+somewhere else.
 
 If Python 3.12 has another name on your system, use
 `make install PYTHON=/path/to/python`.
@@ -52,6 +56,7 @@ If Python 3.12 has another name on your system, use
 ```
 backend/    FastAPI app (Python 3.12) and pytest tests
 frontend/   React + Vite + TypeScript UI
+docs/       Design notes, starting with the data model
 ```
 
 ## Ground rules
@@ -63,8 +68,8 @@ frontend/   React + Vite + TypeScript UI
 
 ## Roadmap
 
-1. Scaffold (this is where we are)
-2. Data model and schema
+1. Scaffold (done)
+2. [Data model and schema](docs/data-model.md) (this is where we are)
 3. REST API
 4. Monthly budget view: expected vs actual
 5. Manual paycheck allocation

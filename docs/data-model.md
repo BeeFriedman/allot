@@ -54,14 +54,14 @@ the monthly view compare each group as well as the two totals.
 
 ## Rules the API must enforce
 
-The database can't check these, because they compare rows in different tables. Part 3
-must enforce each one, with tests.
+The database can't check these, because they compare rows in different tables. The API
+enforces each one when saving, in `backend/allot/rules.py`.
 
 - An expense override's month must overlap the dates the expense applies. For example,
   groceries that ended in March can't have an override for April.
 - An income override's `pay_date` must be a payday on that income source's schedule.
-- Changing a schedule or its dates must be rejected if an existing override would no
-  longer fit.
+- Changing a schedule or its dates, or which month a budget month is, must be rejected
+  if an existing override would no longer fit.
 
 ## Open questions
 

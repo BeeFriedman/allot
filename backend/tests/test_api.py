@@ -1,7 +1,12 @@
+from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+
+from allot.crud import Resource, build_router
+from allot.main import create_app
+from allot.models import Body
 
 # A complete body for each endpoint, and a changed version for PUT. The rows they link to
 # are created by `household`, which gives each of them id 1.
@@ -162,6 +167,31 @@ def test_post_can_leave_out_optional_fields(client: TestClient) -> None:
         "member_id": None,
         "is_archived": False,
     }
+
+
+def test_rules_only_the_database_knows_are_422(database_file: Path) -> None:
+    # A model that forgot names can't be blank, so only the table's CHECK catches it.
+    class LooseMemberIn(Body):
+        name: str
+
+    class LooseMember(LooseMemberIn):
+        id: int
+        is_archived: bool
+
+    app = create_app()
+    app.include_router(
+        build_router(Resource("loose", "members", "member", LooseMemberIn, LooseMember))
+    )
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        client.post("/api/loose", json={"name": "Sam Example"})
+
+        for response in [
+            client.post("/api/loose", json={"name": ""}),
+            client.put("/api/loose/1", json={"name": ""}),
+        ]:
+            assert response.status_code == 422
+            assert response.json()["detail"].startswith("The database rejected this member: CHECK")
+        assert [row["name"] for row in client.get("/api/loose").json()] == ["Sam Example"]
 
 
 @pytest.mark.parametrize("path", BODIES)

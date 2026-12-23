@@ -66,7 +66,11 @@ def build_router(resource: Resource) -> APIRouter:
         except sqlite3.IntegrityError as error:
             if error.sqlite_errorcode == sqlite3.SQLITE_CONSTRAINT_UNIQUE:
                 raise HTTPException(409, f"This {resource.label} already exists") from error
-            raise
+            # The models should catch everything else first. If the schema has a rule they
+            # lack, name it: SQLite's message includes the constraint that failed.
+            raise HTTPException(
+                422, f"The database rejected this {resource.label}: {error}"
+            ) from error
 
     @router.get("", response_model=list[resource.result])
     def list_all(conn: Connection) -> Any:

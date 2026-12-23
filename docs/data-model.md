@@ -9,7 +9,7 @@ Every rule below is enforced by the database itself.
 | Fixed Expenses, Discretionary Expenses  | `expenses`, grouped by `categories`                  |
 | Fixed Income                            | `income_sources`                                     |
 | Extra Income                            | `extra_income`                                       |
-| "Expected" sheet                        | Worked out from the amounts and schedules in `income_sources` and `expenses` |
+| "Expected" sheet                        | Worked out from the amounts and schedules in `income_sources` and `expenses`, plus any `expense_overrides` |
 
 Two more tables describe the household: `members`, and `accounts` (checking,
 savings and prepaid debit cards). An account with no member is shared.
@@ -20,8 +20,8 @@ the monthly view compare each group as well as the two totals.
 
 ## Rules
 
-- **Money** is a whole number of cents and always positive. The table says whether
-  it is income or spending.
+- **Money** is a whole number of cents and always positive, except that an override
+  can be zero. The table says whether it is income or spending.
 - **Dates** are `YYYY-MM-DD` and months are `YYYY-MM`.
 - **Schedules** are data: repeat every `interval_count` `interval_unit`s from
   `start_date`. Weeks and months are the only units.
@@ -36,6 +36,11 @@ the monthly view compare each group as well as the two totals.
 
 - **Changing an amount:** set `end_date` on the old row and add a new one. Editing
   the amount in place would also change what past months expected.
+- **Changing one month only:** add an `expense_overrides` row for that expense and
+  month. It replaces the expense's whole total for the month, even if the expense
+  comes due several times. Zero means nothing is expected. Other months don't change.
+- **One-off bills:** add an expense with the same `start_date` and `end_date`, so it
+  comes due once. Use an override instead when the bill adds to an existing expense.
 - **Deleting:** a row that others point at can't be deleted. Archive members,
   accounts and categories instead.
 - **Extra income** has both a date and a budget month, so money received on
@@ -62,10 +67,11 @@ an answer before part 4.
 
 ## Changing the schema
 
-Add the next numbered file, such as `0002_add_actuals.sql`, and run `make migrate`.
+Add the next numbered file, such as `0003_add_actuals.sql`, and run `make migrate`.
 Don't edit a migration once it is merged, because existing databases won't run it
 again. Leave out `BEGIN` and `COMMIT`: all pending migrations run in one transaction,
 and a failure leaves the database unchanged.
 
 Actual amounts per month and paycheck allocations are not here yet. They arrive as
-their own migrations with the features that use them.
+their own migrations with the features that use them. Account and card balances are
+planned too, but wait until forecasting is built.

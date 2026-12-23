@@ -33,6 +33,12 @@ VALID: dict[str, dict[str, Any]] = {
         "amount_cents": 90_000,
         "note": "Holiday meals",
     },
+    "income_overrides": {
+        "income_source_id": 1,
+        "budget_month_id": 1,
+        "amount_cents": 310_000,
+        "note": "Two unpaid days off",
+    },
     "extra_income": {
         "budget_month_id": 1,
         "description": "Tax refund",
@@ -42,6 +48,8 @@ VALID: dict[str, dict[str, Any]] = {
         "account_id": 1,
     },
 }
+
+OVERRIDES = ["expense_overrides", "income_overrides"]
 
 
 def insert(conn: sqlite3.Connection, table: str, **changes: Any) -> int:
@@ -58,6 +66,7 @@ def household(conn: sqlite3.Connection) -> sqlite3.Connection:
     insert(conn, "categories", name="Housing", kind="fixed")
     insert(conn, "budget_months", month="2027-01")
     insert(conn, "expenses", name="Groceries")
+    insert(conn, "income_sources", name="Weekend job")
     return conn
 
 
@@ -143,6 +152,8 @@ def test_invalid_rows_are_rejected(
         ("expenses", "account_id"),
         ("expense_overrides", "expense_id"),
         ("expense_overrides", "budget_month_id"),
+        ("income_overrides", "income_source_id"),
+        ("income_overrides", "budget_month_id"),
         ("extra_income", "budget_month_id"),
         ("extra_income", "member_id"),
         ("extra_income", "account_id"),
@@ -156,35 +167,40 @@ def test_links_must_point_at_existing_rows(
 
 
 @pytest.mark.parametrize(
-    "parent", ["members", "accounts", "categories", "expenses", "budget_months"]
+    "parent",
+    ["members", "accounts", "categories", "expenses", "income_sources", "budget_months"],
 )
 def test_rows_in_use_cannot_be_deleted(household: sqlite3.Connection, parent: str) -> None:
     insert(household, "expense_overrides")
+    insert(household, "income_overrides")
     insert(household, "extra_income")
 
     with pytest.raises(sqlite3.IntegrityError):
         household.execute(f"DELETE FROM {parent} WHERE id = 1")
 
 
-def test_override_can_be_zero_to_skip_a_month(household: sqlite3.Connection) -> None:
-    row_id = insert(household, "expense_overrides", amount_cents=0)
+@pytest.mark.parametrize("table", OVERRIDES)
+def test_override_can_be_zero_to_skip_a_month(household: sqlite3.Connection, table: str) -> None:
+    row_id = insert(household, table, amount_cents=0)
 
-    saved = household.execute("SELECT * FROM expense_overrides WHERE id = ?", [row_id]).fetchone()
+    saved = household.execute(f"SELECT * FROM {table} WHERE id = ?", [row_id]).fetchone()
     assert saved["amount_cents"] == 0
 
 
+@pytest.mark.parametrize("table", OVERRIDES)
 @pytest.mark.parametrize("amount", [10.5, "ten", None, -1])
 def test_override_must_be_whole_cents_and_not_negative(
-    household: sqlite3.Connection, amount: Any
+    household: sqlite3.Connection, table: str, amount: Any
 ) -> None:
     with pytest.raises(sqlite3.IntegrityError):
-        insert(household, "expense_overrides", amount_cents=amount)
+        insert(household, table, amount_cents=amount)
 
 
-def test_expense_has_one_override_per_month(household: sqlite3.Connection) -> None:
+@pytest.mark.parametrize("table", OVERRIDES)
+def test_only_one_override_per_month(household: sqlite3.Connection, table: str) -> None:
     february = insert(household, "budget_months", month="2027-02")
-    insert(household, "expense_overrides")
-    insert(household, "expense_overrides", budget_month_id=february)
+    insert(household, table)
+    insert(household, table, budget_month_id=february)
 
     with pytest.raises(sqlite3.IntegrityError):
-        insert(household, "expense_overrides", amount_cents=1)
+        insert(household, table, amount_cents=1)

@@ -4,7 +4,8 @@
 --   * Dates are 'YYYY-MM-DD' text and months are 'YYYY-MM'. The CHECKs compare each
 --     value with SQLite's own formatting of it, which rejects dates like 2027-02-30.
 --   * "Repeats every interval_count interval_unit, starting on start_date":
---     biweekly is 2 week, quarterly is 3 month, yearly is 12 month.
+--     biweekly is 2 week, quarterly is 3 month, yearly is 12 month. How short months,
+--     weekends and holidays shift a date is undecided: see docs/data-model.md.
 --   * Rows that are in use cannot be deleted. Archive or end them instead.
 
 CREATE TABLE members (

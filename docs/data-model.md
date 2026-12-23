@@ -1,7 +1,8 @@
 # Data model
 
 The schema is plain SQL in [`backend/allot/migrations`](../backend/allot/migrations).
-Every rule below is enforced by the database itself.
+The database itself enforces the rules below, except those listed under
+[Rules the API must enforce](#rules-the-api-must-enforce).
 
 | Spreadsheet                             | Table                                                |
 | --------------------------------------- | ---------------------------------------------------- |
@@ -9,7 +10,7 @@ Every rule below is enforced by the database itself.
 | Fixed Expenses, Discretionary Expenses  | `expenses`, grouped by `categories`                  |
 | Fixed Income                            | `income_sources`                                     |
 | Extra Income                            | `extra_income`                                       |
-| "Expected" sheet                        | Worked out from the amounts and schedules in `income_sources` and `expenses`, plus any `expense_overrides` |
+| "Expected" sheet                        | Worked out from the amounts and schedules in `income_sources` and `expenses`, plus any `income_overrides` and `expense_overrides` |
 
 Two more tables describe the household: `members`, and `accounts` (checking,
 savings and prepaid debit cards). An account with no member is shared.
@@ -36,15 +37,27 @@ the monthly view compare each group as well as the two totals.
 
 - **Changing an amount:** set `end_date` on the old row and add a new one. Editing
   the amount in place would also change what past months expected.
-- **Changing one month only:** add an `expense_overrides` row for that expense and
-  month. It replaces the expense's whole total for the month, even if the expense
-  comes due several times. Zero means nothing is expected. Other months don't change.
+- **Changing one month only:** add an `expense_overrides` or `income_overrides` row for
+  that month, for example for holiday groceries or a paycheck with unpaid days off. It
+  replaces the row's whole total for the month, even if it comes due several times:
+  for biweekly pay, enter what all of that month's paychecks add up to. Zero means
+  nothing is expected. Other months don't change.
 - **One-off bills:** add an expense with the same `start_date` and `end_date`, so it
   comes due once. Use an override instead when the bill adds to an existing expense.
 - **Deleting:** a row that others point at can't be deleted. Archive members,
   accounts and categories instead.
 - **Extra income** has both a date and a budget month, so money received on
   January 31 can count toward February.
+
+## Rules the API must enforce
+
+The database can't check these, because they compare rows in different tables. Part 3
+must enforce each one, with tests.
+
+- An override's month must overlap the dates its expense or income source applies. For
+  example, groceries that ended in March can't have an override for April.
+- Changing `start_date` or `end_date` must be rejected if it would leave an existing
+  override outside those dates.
 
 ## Open questions
 

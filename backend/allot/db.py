@@ -31,7 +31,9 @@ def connect(path: Path) -> sqlite3.Connection:
     The connection is in autocommit mode: group related writes with ``transaction``.
     """
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    conn = sqlite3.connect(path, autocommit=True)
+    # FastAPI may open, use and close a request's connection on different threads. That is
+    # safe because it does so one step at a time and requests don't share connections.
+    conn = sqlite3.connect(path, autocommit=True, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn

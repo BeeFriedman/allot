@@ -32,7 +32,7 @@ def probe():
     return {}
 
 # Leaving the block shuts the app down, which flushes any pending telemetry.
-with TestClient(app) as client:
+with TestClient(app, base_url="http://127.0.0.1") as client:
     assert client.get("/probe").status_code == 200
 
 print(json.dumps(attempts))

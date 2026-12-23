@@ -54,41 +54,47 @@ the monthly view compare each group as well as the two totals.
 
 ## Rules the API must enforce
 
-The database can't check these, because they compare rows in different tables. Part 3
-must enforce each one, with tests.
+The database can't check these, because they compare rows in different tables. The API
+enforces each one when saving, in `backend/allot/rules.py`.
 
 - An expense override's month must overlap the dates the expense applies. For example,
   groceries that ended in March can't have an override for April.
 - An income override's `pay_date` must be a payday on that income source's schedule.
-- Changing a schedule or its dates must be rejected if an existing override would no
-  longer fit.
+- Changing a schedule or its dates, or which month a budget month is, must be rejected
+  if an existing override would no longer fit.
+
+## Dates that move
+
+- **Short months.** A monthly item that starts on the 29th, 30th or 31st lands on the
+  last day of a month without that day, then returns to its original day. Rent due on
+  the 31st is due on February 28 and then on March 31.
+- **Weekends and holidays.** The scheduled date and the date money really moves can be in
+  different months. A payday scheduled for Saturday the 1st may arrive on the Friday
+  before.
+  - The **monthly view** uses the scheduled date, so that paycheck counts in the month it
+    was scheduled for.
+  - The **planning engine**, when it is built, must use the moved date, because cash flow
+    depends on when the money arrives.
+  - Override `pay_date`s are scheduled dates.
 
 ## Open questions
 
-The schema stores when a schedule starts and how often it repeats. It does not say
-what happens in these cases, and nothing should assume an answer until one is chosen
-and written here.
+Nothing should assume an answer to these until one is chosen and written here. The
+planning engine needs them.
 
-- **Short months.** A monthly item that starts on the 29th, 30th or 31st has no
-  matching day in some months. Does it move to the last day of the month, move to the
-  1st of the next month, or get skipped? If it moves to the last day, does it return
-  to its original day the month after? Until this is decided, an income override can't
-  be added for a paycheck in a month that lacks its day.
-- **Weekends and holidays.** Does a payday or due date that lands on one move earlier,
-  move later, or stay put? Paychecks and bills may need different answers, and
-  employers and billers differ, so this may have to be a setting on each row. Holidays
-  would also need a local list, since the app makes no network calls.
-
-Moving a date can move it into another month. That affects the monthly view (part 4)
-as well as the planning engine, so the parts that change a month's expected total need
-an answer before part 4.
+- Does a payday or due date on a weekend or holiday move earlier, move later, or stay
+  put? Paychecks and bills may differ, and so may employers and billers, so this may have
+  to be a setting on each row.
+- Where does the list of holidays come from? It has to be local, since the app makes no
+  network calls.
 
 ## Changing the schema
 
 Add the next numbered file, such as `0003_add_actuals.sql`, and run `make migrate`.
 Don't edit a migration once it is merged, because existing databases won't run it
 again. Leave out `BEGIN` and `COMMIT`: all pending migrations run in one transaction,
-and a failure leaves the database unchanged.
+and a failure leaves the database unchanged. An existing database is copied to `backups/`
+beside it first.
 
 Actual amounts per month and paycheck allocations are not here yet. They arrive as
 their own migrations with the features that use them. Account and card balances are

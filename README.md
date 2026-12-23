@@ -3,9 +3,8 @@
 A private, local-first household budget app. Plan each month, track what you
 actually spent, and give every dollar of every paycheck a job.
 
-> **Status:** early development. The database schema exists, but the app
-> doesn't use it yet: it starts and shows whether it can reach its own API.
-> Budgeting features arrive in the pull requests listed under [Roadmap](#roadmap).
+> **Status:** early development. The [API](docs/api.md) can store a budget,
+> but the page only shows whether it can reach that API. The rest arrives in the pull requests listed under [Roadmap](#roadmap).
 
 ## Why local?
 
@@ -38,15 +37,24 @@ Open <http://127.0.0.1:5173>. Press Ctrl-C to stop.
 | `make lock`    | Update the backend lock after a dependency change |
 | `make test`    | Run all tests                               |
 | `make lint`    | Run linters, format check and type check    |
-| `make migrate` | Create the database, or update its schema   |
-| `make run`     | Start the API (port 8000) and UI (port 5173) |
+| `make migrate` | Create `data/allot.db`, or back it up and update its schema |
+| `make run`     | Start the API (port 8000) and UI (port 5173) with a development database |
+| `make run-real` | The same, with your real budget             |
 
 Dependencies are locked with hashes in `backend/requirements.lock` and
 `frontend/package-lock.json`, so every install gets the same versions. To move the
 backend to newer releases, run `make lock UPGRADE=--upgrade`, then `make install`.
 
-The database is `data/allot.db`. Set `ALLOT_DB` to an absolute path to keep it
-somewhere else.
+### Your data
+
+`make run` uses `data/dev.db`, a development database that is safe to experiment with.
+`make run-real` uses your real budget, `data/allot.db`, and doesn't reload when the code
+changes. Set `ALLOT_DB` to use another file with `make run` or `make migrate`. A relative
+path starts at the project folder.
+
+The app creates the database if needed and updates its schema when it starts. Before
+updating, it saves a copy in `backups/` next to the database. To go back to one, stop the
+app and copy it over `data/allot.db`. Old backups are never deleted.
 
 If Python 3.12 has another name on your system, use
 `make install PYTHON=/path/to/python`.
@@ -56,7 +64,7 @@ If Python 3.12 has another name on your system, use
 ```
 backend/    FastAPI app (Python 3.12) and pytest tests
 frontend/   React + Vite + TypeScript UI
-docs/       Design notes, starting with the data model
+docs/       The data model and the API
 ```
 
 ## Ground rules
@@ -69,8 +77,8 @@ docs/       Design notes, starting with the data model
 ## Roadmap
 
 1. Scaffold (done)
-2. [Data model and schema](docs/data-model.md) (this is where we are)
-3. REST API
+2. [Data model and schema](docs/data-model.md) (done)
+3. [REST API](docs/api.md) (this is where we are)
 4. Monthly budget view: expected vs actual
 5. Manual paycheck allocation
 6. Frontend pages

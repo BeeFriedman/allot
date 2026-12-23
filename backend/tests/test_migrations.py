@@ -45,6 +45,8 @@ def test_real_migrations_build_the_schema(empty: sqlite3.Connection) -> None:
         "expenses",
         "budget_months",
         "extra_income",
+        "expense_overrides",
+        "income_overrides",
     }
     assert foreign_keys_on(empty)
 

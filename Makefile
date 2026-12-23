@@ -2,13 +2,14 @@ PYTHON ?= python3.12
 VENV := backend/.venv
 BIN := .venv/bin
 
-.PHONY: help install install-backend install-frontend \
+.PHONY: help install install-backend install-frontend lock \
 	test test-backend test-frontend \
 	lint lint-backend lint-frontend \
 	run run-backend run-frontend
 
 help:
 	@echo "make install  Install backend and frontend dependencies"
+	@echo "make lock     Update the backend lock file after changing dependencies"
 	@echo "make test     Run all tests"
 	@echo "make lint     Run all linters and type checks"
 	@echo "make run      Start the app at http://127.0.0.1:5173"
@@ -17,10 +18,19 @@ install: install-backend install-frontend
 
 install-backend:
 	$(PYTHON) -m venv $(VENV)
-	cd backend && $(BIN)/python -m pip install --disable-pip-version-check -e ".[dev]"
+	cd backend && $(BIN)/python -m pip install --disable-pip-version-check --require-hashes -r requirements.lock
+	cd backend && $(BIN)/python -m pip install --disable-pip-version-check --no-deps --no-build-isolation -e .
+	cd backend && $(BIN)/python -m pip check
 
 install-frontend:
 	cd frontend && npm ci --no-audit --no-fund
+
+# Refreshes the backend lock after editing pyproject.toml. Existing pins are kept;
+# use "make lock UPGRADE=--upgrade" to move to newer releases.
+lock:
+	cd backend && $(BIN)/python -m uv pip compile pyproject.toml --extra dev --universal \
+		--python-version 3.12 --generate-hashes $(UPGRADE) \
+		--custom-compile-command "make lock" -o requirements.lock
 
 test: test-backend test-frontend
 
